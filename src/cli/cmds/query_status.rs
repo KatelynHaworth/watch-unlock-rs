@@ -65,7 +65,7 @@ impl CommandDelegate for QueryStatusCommand {
 
         println!("Searching for Apple Watch");
         match watch
-            .find_watch(&adapter, 3, Duration::from_millis(500))
+            .find_watch(&adapter, 1, Duration::from_secs(10))
             .await
         {
             Err(err) => {
