@@ -107,7 +107,7 @@ impl AppleWatchPAM {
         let mut watch = AppleWatch::new(irk);
 
         match watch
-            .find_watch(&adapter, 3, Duration::from_millis(500))
+            .find_watch(&adapter, 1, Duration::from_secs(10))
             .await
         {
             Err(err) => {

@@ -48,6 +48,9 @@ impl AppleWatch {
         AppleWatchError::wrap_bluetooth_action("configure BT-LE discovery filter", || {
             adapter.set_discovery_filter(DiscoveryFilter {
                 transport: DiscoveryTransport::Le,
+                // Apple devices reuse advertisement payloads, so receive each
+                // packet even when BlueZ has already cached the device.
+                duplicate_data: true,
                 ..Default::default()
             })
         })
@@ -79,7 +82,7 @@ impl AppleWatch {
         adapter: &Adapter,
     ) -> Result<Option<Device>, AppleWatchError> {
         let mut device_events = AppleWatchError::wrap_bluetooth_action("discover devices", || {
-            adapter.discover_devices()
+            adapter.discover_devices_with_changes()
         })
         .await?;
 
@@ -103,10 +106,12 @@ impl AppleWatch {
                                 device.rssi()
                             }).await?;
 
-                            return match rssi {
-                                Some(_) => Ok(Some(device)),
-                                None => Ok(None)
+                            if rssi.is_some() {
+                                return Ok(Some(device));
                             }
+
+                            // BlueZ can report a cached device before refreshing
+                            // its RSSI. Keep listening for its property update.
                         }
                         _ => ()
                     }
